@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpConnect — Real-Time Local Support Network</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Animated Background -->
+  <div class="bg-grid"></div>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- ── NAV ──────────────────────────────────────────────────────────── -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="brand-icon">⛑️</span>
+      <span class="brand-name">Help<span class="brand-accent">Connect</span></span>
+    </div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="showSection('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="showSection('requests')">Live Requests</button>
+    </div>
+    <div class="nav-status">
+      <span class="status-dot"></span>
+      <span class="status-text">Network Active</span>
+    </div>
+  </nav>
+
+  <!-- ── MAIN CONTENT ──────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- ── DASHBOARD SECTION ─────────────────────────────────────────── -->
+    <section id="section-dashboard" class="section active">
+
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          Real-time Support Network
+        </div>
+        <h1 class="hero-title">
+          Connect. Help.<br/>
+          <span class="gradient-text">Make a Difference.</span>
+        </h1>
+        <p class="hero-sub">
+          A community-powered emergency support system. Request help or become a helper —
+          every second counts.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="showSection('create')">
+            <span class="btn-icon">🆘</span>
+            I Need Help
+          </button>
+          <button class="btn btn-secondary" onclick="showSection('requests')">
+            <span class="btn-icon">👁️</span>
+            View All Requests
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card" id="stat-total">
+          <div class="stat-icon">📋</div>
+          <div class="stat-value" id="val-total">—</div>
+          <div class="stat-label">Total Requests</div>
+        </div>
+        <div class="stat-card urgent" id="stat-open">
+          <div class="stat-icon">🔴</div>
+          <div class="stat-value" id="val-open">—</div>
+          <div class="stat-label">Open & Waiting</div>
+        </div>
+        <div class="stat-card success" id="stat-accepted">
+          <div class="stat-icon">🤝</div>
+          <div class="stat-value" id="val-accepted">—</div>
+          <div class="stat-label">Being Helped</div>
+        </div>
+        <div class="stat-card resolved" id="stat-resolved">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="val-resolved">—</div>
+          <div class="stat-label">Resolved</div>
+        </div>
+      </div>
+
+      <!-- Type Quick-Filter -->
+      <div class="quick-section">
+        <h2 class="section-title">Browse by Type</h2>
+        <div class="type-cards">
+          <div class="type-card blood" onclick="showSection('requests'); filterByType('Blood')">
+            <div class="type-emoji">🩸</div>
+            <div class="type-name">Blood</div>
+            <div class="type-desc">Urgent donor requests</div>
+          </div>
+          <div class="type-card food" onclick="showSection('requests'); filterByType('Food')">
+            <div class="type-emoji">🍱</div>
+            <div class="type-name">Food</div>
+            <div class="type-desc">Meal & nutrition needs</div>
+          </div>
+          <div class="type-card emergency" onclick="showSection('requests'); filterByType('Emergency')">
+            <div class="type-emoji">🚨</div>
+            <div class="type-name">Emergency</div>
+            <div class="type-desc">Critical situations</div>
+          </div>
+          <div class="type-card medical" onclick="showSection('requests'); filterByType('Medical')">
+            <div class="type-emoji">💊</div>
+            <div class="type-name">Medical</div>
+            <div class="type-desc">Medicine & care</div>
+          </div>
+          <div class="type-card shelter" onclick="showSection('requests'); filterByType('Shelter')">
+            <div class="type-emoji">🏠</div>
+            <div class="type-name">Shelter</div>
+            <div class="type-desc">Safe housing needs</div>
+          </div>
+          <div class="type-card transport" onclick="showSection('requests'); filterByType('Transport')">
+            <div class="type-emoji">🚗</div>
+            <div class="type-name">Transport</div>
+            <div class="type-desc">Travel assistance</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── CREATE REQUEST SECTION ─────────────────────────────────────── -->
+    <section id="section-create" class="section">
+      <div class="form-page">
+        <div class="form-header">
+          <button class="back-btn" onclick="showSection('dashboard')">← Back</button>
+          <div>
+            <h2 class="page-title">Submit a Help Request</h2>
+            <p class="page-sub">Fill in the details. Our community will respond quickly.</p>
+          </div>
+        </div>
+
+        <div class="form-card glass-card">
+          <form id="request-form" novalidate>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="req-name">Your Name <span class="required">*</span></label>
+                <input
+                  type="text"
+                  id="req-name"
+                  class="form-input"
+                  placeholder="e.g. Rahul Sharma"
+                  maxlength="100"
+                  autocomplete="off"
+                />
+                <span class="field-error" id="err-name"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="req-type">Request Type <span class="required">*</span></label>
+                <div class="select-wrapper">
+                  <select id="req-type" class="form-input form-select">
+                    <option value="">— Select type —</option>
+                    <option value="Blood">🩸 Blood</option>
+                    <option value="Food">🍱 Food</option>
+                    <option value="Emergency">🚨 Emergency</option>
+                    <option value="Medical">💊 Medical</option>
+                    <option value="Shelter">🏠 Shelter</option>
+                    <option value="Transport">🚗 Transport</option>
+                  </select>
+                </div>
+                <span class="field-error" id="err-type"></span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="req-location">Location <span class="required">*</span></label>
+                <input
+                  type="text"
+                  id="req-location"
+                  class="form-input"
+                  placeholder="e.g. Sector 5, New Delhi"
+                  maxlength="200"
+                  autocomplete="off"
+                />
+                <span class="field-error" id="err-location"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="req-urgency">Urgency Level</label>
+                <div class="select-wrapper">
+                  <select id="req-urgency" class="form-input form-select">
+                    <option value="low">🟢 Low — Can wait</option>
+                    <option value="medium" selected>🟡 Medium — Soon</option>
+                    <option value="high">🟠 High — Urgent</option>
+                    <option value="critical">🔴 Critical — Immediate!</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-label" for="req-desc">Description <span class="optional">(optional)</span></label>
+              <textarea
+                id="req-desc"
+                class="form-input form-textarea"
+                placeholder="Describe what you need in detail — the more context, the faster volunteers can help..."
+                maxlength="500"
+                rows="4"
+              ></textarea>
+              <div class="char-count"><span id="char-count">0</span>/500</div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" onclick="clearForm()">Clear</button>
+              <button type="submit" class="btn btn-primary btn-submit" id="submit-btn">
+                <span id="submit-label">Submit Request</span>
+                <span id="submit-spinner" class="spinner hidden"></span>
+              </button>
+            </div>
+
+          </form>
+        </div>
+
+        <!-- Info bar -->
+        <div class="info-bar">
+          <span>🔒 Your information is only visible to verified volunteers.</span>
+          <span>⚡ Average response time: ~8 minutes</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── REQUESTS LIST SECTION ──────────────────────────────────────── -->
+    <section id="section-requests" class="section">
+      <div class="requests-page">
+
+        <div class="requests-header">
+          <div>
+            <h2 class="page-title">Live Help Requests</h2>
+            <p class="page-sub">Real-time feed of open requests in your area</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="showSection('create')">
+            + New Request
+          </button>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+          <div class="filter-group">
+            <button class="filter-btn active" data-filter="all" onclick="applyFilter('all', this)">All</button>
+            <button class="filter-btn" data-filter="open" onclick="applyFilter('open', this)">Open</button>
+            <button class="filter-btn" data-filter="accepted" onclick="applyFilter('accepted', this)">Accepted</button>
+            <button class="filter-btn" data-filter="resolved" onclick="applyFilter('resolved', this)">Resolved</button>
+          </div>
+          <div class="filter-group">
+            <select id="type-filter" class="form-input filter-select" onchange="applyTypeFilter(this.value)">
+              <option value="">All Types</option>
+              <option value="Blood">🩸 Blood</option>
+              <option value="Food">🍱 Food</option>
+              <option value="Emergency">🚨 Emergency</option>
+              <option value="Medical">💊 Medical</option>
+              <option value="Shelter">🏠 Shelter</option>
+              <option value="Transport">🚗 Transport</option>
+            </select>
+          </div>
+          <button class="icon-btn" onclick="loadRequests()" title="Refresh">
+            <span id="refresh-icon">↺</span>
+          </button>
+        </div>
+
+        <!-- Loading State -->
+        <div id="requests-loading" class="loading-state hidden">
+          <div class="loading-spinner"></div>
+          <p>Fetching live requests...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="requests-empty" class="empty-state hidden">
+          <div class="empty-icon">🌐</div>
+          <h3>No requests found</h3>
+          <p>Be the first to submit a help request in your area.</p>
+          <button class="btn btn-primary" onclick="showSection('create')">Submit Request</button>
+        </div>
+
+        <!-- Requests Grid -->
+        <div id="requests-grid" class="requests-grid"></div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── ACCEPT MODAL ───────────────────────────────────────────────────── -->
+  <div id="accept-modal" class="modal-overlay hidden">
+    <div class="modal-card glass-card">
+      <h3 class="modal-title">🤝 Accept This Request</h3>
+      <p class="modal-desc">Your name will be shared with the person in need.</p>
+      <input
+        type="text"
+        id="helper-name"
+        class="form-input"
+        placeholder="Your name (e.g. Priya Kapoor)"
+        maxlength="100"
+      />
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-success" id="confirm-accept-btn" onclick="confirmAccept()">
+          <span id="accept-label">Confirm & Accept</span>
+          <span id="accept-spinner" class="spinner hidden"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DELETE CONFIRM MODAL ──────────────────────────────────────────── -->
+  <div id="delete-modal" class="modal-overlay hidden">
+    <div class="modal-card glass-card">
+      <h3 class="modal-title">🗑️ Delete Request</h3>
+      <p class="modal-desc">This action cannot be undone. Are you sure?</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" id="confirm-delete-btn" onclick="confirmDelete()">
+          <span id="delete-label">Yes, Delete</span>
+          <span id="delete-spinner" class="spinner hidden"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
