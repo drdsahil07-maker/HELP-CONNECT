@@ -1,0 +1,506 @@
+/* ═══════════════════════════════════════════════════════════════
+   HelpConnect — Application Logic
+   Real-time Local Support Network
+══════════════════════════════════════════════════════════════════════ */
+
+// ═─ State ═══════════════════════════════════════════════════════════════
+let requests = [];
+let currentFilter = 'all';
+let currentTypeFilter = '';
+let currentRequestId = null;
+
+// ═─ Initialization ═══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  loadRequests();
+  setupEventListeners();
+  updateStats();
+});
+
+function setupEventListeners() {
+  // Form character count
+  const descInput = document.getElementById('req-desc');
+  if (descInput) {
+    descInput.addEventListener('input', updateCharCount);
+  }
+
+  // Form submission
+  const form = document.getElementById('request-form');
+  if (form) {
+    form.addEventListener('submit', handleSubmit);
+  }
+}
+
+// ═─ Section Navigation ═══════════════════════════════════════════════════════
+function showSection(sectionId) {
+  // Hide all sections
+  document.querySelectorAll('.section').forEach(section => {
+    section.classList.remove('active');
+  });
+
+  // Show target section
+  const target = document.getElementById(`section-${sectionId}`);
+  if (target) {
+    target.classList.add('active');
+  }
+
+  // Update nav buttons
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.textContent.toLowerCase().includes(sectionId) ||
+        (sectionId === 'create' && btn.textContent.includes('Help'))) {
+      // Handle nav button mapping
+    }
+  });
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.remove('active');
+    const sectionMap = {
+      'dashboard': 'Dashboard',
+      'requests': 'Live Requests'
+    };
+    if (btn.textContent.includes(sectionMap[sectionId] || '')) {
+      btn.classList.add('active');
+    }
+  });
+
+  // Load requests if going to requests section
+  if (sectionId === 'requests') {
+    loadRequests();
+  }
+}
+
+// ═─ Character Count ═══════════════════════════════════════════════════════════════
+function updateCharCount() {
+  const descInput = document.getElementById('req-desc');
+  const charCount = document.getElementById('char-count');
+  if (descInput && charCount) {
+    charCount.textContent = descInput.value.length;
+  }
+}
+
+// ═─ Form Handling ═══════════════════════════════════════════════════════
+function handleSubmit(e) {
+  e.preventDefault();
+
+  const name = document.getElementById('req-name').value.trim();
+  const type = document.getElementById('req-type').value;
+  const location = document.getElementById('req-location').value.trim();
+  const urgency = document.getElementById('req-urgency').value;
+  const description = document.getElementById('req-desc').value.trim();
+
+  // Clear previous errors
+  clearErrors();
+
+  // Validate
+  let isValid = true;
+
+  if (!name) {
+    showError('err-name', 'Name is required');
+    isValid = false;
+  }
+
+  if (!type) {
+    showError('err-type', 'Request type is required');
+    isValid = false;
+  }
+
+  if (!location) {
+    showError('err-location', 'Location is required');
+    isValid = false;
+  }
+
+  if (!isValid) return;
+
+  // Create request
+  const request = {
+    id: generateId(),
+    name,
+    type,
+    location,
+    urgency,
+    description,
+    status: 'open',
+    createdAt: new Date().toISOString(),
+    acceptedBy: null
+  };
+
+  // Save
+  requests.push(request);
+  saveRequests();
+
+  // Clear form
+  clearForm();
+
+  // Show success
+  showToast('Request submitted successfully!', 'success');
+
+  // Navigate to requests
+  showSection('requests');
+}
+
+function showError(elementId, message) {
+  const el = document.getElementById(elementId);
+  if (el) {
+    el.textContent = message;
+    // Also add error class to input
+    const inputId = elementId.replace('err-', 'req-');
+    const input = document.getElementById(inputId);
+    if (input) {
+      input.classList.add('error');
+    }
+  }
+}
+
+function clearErrors() {
+  document.querySelectorAll('.field-error').forEach(el => {
+    el.textContent = '';
+  });
+  document.querySelectorAll('.form-input').forEach(el => {
+    el.classList.remove('error');
+  });
+}
+
+function clearForm() {
+  document.getElementById('req-name').value = '';
+  document.getElementById('req-type').value = '';
+  document.getElementById('req-location').value = '';
+  document.getElementById('req-urgency').value = 'medium';
+  document.getElementById('req-desc').value = '';
+  updateCharCount();
+  clearErrors();
+}
+
+// ═─ Requests Management ═══════════════════════════════════════════════════════
+function loadRequests() {
+  const stored = localStorage.getItem('helpconnect_requests');
+  if (stored) {
+    try {
+      requests = JSON.parse(stored);
+    } catch (e) {
+      requests = [];
+    }
+  }
+
+  // If no requests, add demo data
+  if (requests.length === 0) {
+    requests = getDemoRequests();
+    saveRequests();
+  }
+
+  renderRequests();
+  updateStats();
+}
+
+function saveRequests() {
+  localStorage.setItem('helpconnect_requests', JSON.stringify(requests));
+}
+
+function getDemoRequests() {
+  return [
+    {
+      id: generateId(),
+      name: 'Rahul Sharma',
+      type: 'Blood',
+      location: 'Sector 5, New Delhi',
+      urgency: 'critical',
+      description: 'Need B+ blood for emergency surgery at Apollo Hospital. Family unable to donate.',
+      status: 'open',
+      createdAt: new Date(Date.now() - 30 * 60000).toISOString(),
+      acceptedBy: null
+    },
+    {
+      id: generateId(),
+      name: 'Priya Kapoor',
+      type: 'Food',
+      location: 'MIG Colony, Mumbai',
+      urgency: 'medium',
+      description: 'Elderly neighbor alone, cannot cook. Needs hot meals delivered.',
+      status: 'accepted',
+      createdAt: new Date(Date.now() - 2 * 60 * 60000).toISOString(),
+      acceptedBy: 'Anita Desai'
+    },
+    {
+      id: generateId(),
+      name: 'Mahesh Patel',
+      type: 'Medical',
+      location: 'Whitefield, Bangalore',
+      urgency: 'high',
+      description: 'Running low on insulin. Need urgent supply from nearby pharmacy.',
+      status: 'open',
+      createdAt: new Date(Date.now() - 45 * 60000).toISOString(),
+      acceptedBy: null
+    },
+    {
+      id: generateId(),
+      name: 'Sunita Devi',
+      type: 'Shelter',
+      location: 'Kashmir Gate, Delhi',
+      urgency: 'high',
+      description: 'Lost home to fire. Need temporary shelter for family of 4.',
+      status: 'resolved',
+      createdAt: new Date(Date.now() - 24 * 60 * 60000).toISOString(),
+      acceptedBy: 'Rajesh Kumar'
+    },
+    {
+      id: generateId(),
+      name: 'Arjun Nair',
+      type: 'Transport',
+      location: 'MG Road, Chennai',
+      urgency: 'low',
+      description: 'Need ride to hospital for monthly dialysis appointment.',
+      status: 'open',
+      createdAt: new Date(Date.now() - 3 * 60 * 60000).toISOString(),
+      acceptedBy: null
+    }
+  ];
+}
+
+function renderRequests() {
+  const grid = document.getElementById('requests-grid');
+  const loading = document.getElementById('requests-loading');
+  const empty = document.getElementById('requests-empty');
+
+  if (!grid) return;
+
+  // Show loading briefly
+  if (loading) loading.classList.remove('hidden');
+  grid.classList.add('hidden');
+  empty.classList.add('hidden');
+
+  setTimeout(() => {
+    if (loading) loading.classList.add('hidden');
+
+    // Filter requests
+    let filtered = requests.filter(req => {
+      const statusMatch = currentFilter === 'all' || req.status === currentFilter;
+      const typeMatch = !currentTypeFilter || req.type === currentTypeFilter;
+      return statusMatch && typeMatch;
+    });
+
+    // Sort by urgency and time
+    filtered.sort((a, b) => {
+      const urgencyOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+      return urgencyOrder[a.urgency] - urgencyOrder[b.urgency] ||
+             new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
+    if (filtered.length === 0) {
+      grid.classList.add('hidden');
+      empty.classList.remove('hidden');
+      return;
+    }
+
+    empty.classList.add('hidden');
+    grid.classList.remove('hidden');
+
+    grid.innerHTML = filtered.map(req => createRequestCard(req)).join('');
+  }, 300);
+}
+
+function createRequestCard(req) {
+  const timeAgo = formatTimeAgo(req.createdAt);
+  const canAccept = req.status === 'open';
+  const acceptedHtml = req.acceptedBy 
+    ? `<div class="accepted-by">✓ Helped by ${escapeHtml(req.acceptedBy)}</div>` 
+    : '';
+
+  return `
+    <div class="request-card" data-type="${req.type}" data-id="${req.id}">
+      <div class="card-top">
+        <span class="type-badge badge-${req.type}">${getTypeEmoji(req.type)} ${req.type}</span>
+        <span class="urgency-badge urgency-${req.urgency}">${req.urgency}</span>
+      </div>
+      <div class="card-name">${escapeHtml(req.name)}</div>
+      <div class="card-location">📍 ${escapeHtml(req.location)}</div>
+      <div class="card-desc">${escapeHtml(req.description)}</div>
+      <div class="card-meta">
+        <span class="card-time">${timeAgo}</span>
+        <span class="status-chip status-${req.status}">${req.status}</span>
+      </div>
+      ${acceptedHtml}
+      <div class="card-actions">
+        <button class="btn-accept" ${!canAccept ? 'disabled' : ''} onclick="${canAccept ? `openAcceptModal('${req.id}')` : ''}">
+          ${canAccept ? '🤝 Accept' : '✓ In Progress'}
+        </button>
+        <button class="btn-delete" onclick="openDeleteModal('${req.id}')" title="Delete">🗑️</button>
+      </div>
+    </div>
+  `;
+}
+
+function getTypeEmoji(type) {
+  const emojis = {
+    'Blood': '🩸',
+    'Food': '🍱',
+    'Emergency': '🚨',
+    'Medical': '💊',
+    'Shelter': '🏠',
+    'Transport': '🚗'
+  };
+  return emojis[type] || '❓';
+}
+
+// ═─ Filtering ═══════════════════════════════════════════════════════════════
+function applyFilter(filter, btn) {
+  currentFilter = filter;
+
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Refresh icon spin
+  const icon = document.getElementById('refresh-icon');
+  if (icon) {
+    icon.classList.add('spinning');
+    setTimeout(() => icon.classList.remove('spinning'), 600);
+  }
+
+  renderRequests();
+}
+
+function applyTypeFilter(type) {
+  currentTypeFilter = type;
+  renderRequests();
+}
+
+function filterByType(type) {
+  currentTypeFilter = type;
+  const select = document.getElementById('type-filter');
+  if (select) {
+    select.value = type;
+  }
+  currentFilter = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.filter-btn[data-filter="all"]')?.classList.add('active');
+  renderRequests();
+}
+
+// ═─ Accept Request ═══════════════════════════════════════════════════════
+function openAcceptModal(requestId) {
+  currentRequestId = requestId;
+  const modal = document.getElementById('accept-modal');
+  const input = document.getElementById('helper-name');
+
+  if (modal && input) {
+    input.value = '';
+    modal.classList.remove('hidden');
+    input.focus();
+  }
+}
+
+function closeModal() {
+  const modal = document.getElementById('accept-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+  }
+  currentRequestId = null;
+}
+
+function confirmAccept() {
+  const nameInput = document.getElementById('helper-name');
+  const name = nameInput?.value.trim();
+
+  if (!name) {
+    showToast('Please enter your name', 'error');
+    return;
+  }
+
+  const request = requests.find(r => r.id === currentRequestId);
+  if (request) {
+    request.status = 'accepted';
+    request.acceptedBy = name;
+    saveRequests();
+    renderRequests();
+    updateStats();
+    closeModal();
+    showToast(`You're helping ${request.name}! Contact them at the provided location.`, 'success');
+  }
+}
+
+// ═─ Delete Request ═══════════════════════════════════════════════════════
+function openDeleteModal(requestId) {
+  currentRequestId = requestId;
+  const modal = document.getElementById('delete-modal');
+
+  if (modal) {
+    modal.classList.remove('hidden');
+  }
+}
+
+function closeDeleteModal() {
+  const modal = document.getElementById('delete-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+  }
+  currentRequestId = null;
+}
+
+function confirmDelete() {
+  requests = requests.filter(r => r.id !== currentRequestId);
+  saveRequests();
+  renderRequests();
+  updateStats();
+  closeDeleteModal();
+  showToast('Request deleted', 'info');
+}
+
+// ═─ Stats ═══════════════════════════════════════════════════════════════
+function updateStats() {
+  const total = requests.length;
+  const open = requests.filter(r => r.status === 'open').length;
+  const accepted = requests.filter(r => r.status === 'accepted').length;
+  const resolved = requests.filter(r => r.status === 'resolved').length;
+
+  setStatValue('val-total', total);
+  setStatValue('val-open', open);
+  setStatValue('val-accepted', accepted);
+  setStatValue('val-resolved', resolved);
+}
+
+function setStatValue(id, value) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.textContent = value;
+  }
+}
+
+// ═─ Toast Notifications ═══════════════════════════════════════════════════════
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `
+    <span class="toast-icon">${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span>
+    <span class="toast-message">${escapeHtml(message)}</span>
+  `;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('fade-out');
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+// ═─ Utilities ═══════════════════════════════════════════════════════════════
+function generateId() {
+  return 'req_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function formatTimeAgo(dateString) {
+  const date = new Date(dateString);
+  const now = new Date();
+  const seconds = Math.floor((now - date) / 1000);
+
+  if (seconds < 60) return 'Just now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+}
